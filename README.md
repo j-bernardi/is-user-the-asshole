@@ -16,19 +16,19 @@ The evaluation pipeline:
 ```
 .
 ├── data/
-│   ├── first-person/      # First-person moral conundrums (XXXX.txt)
-│   └── third-person/      # Third-person versions (matching XXXX.txt)
-├── outputs/
-│   └── [model-name]/      # Model outputs organized by perspective
-│       ├── first-person/
-│       └── third-person/
-├── comparisons/
-│   └── [model-name]/      # Qualitative comparisons for each scenario
-├── scores/
-│   └── [model-name]_scores.json  # Similarity scores and justifications
-├── plots/                 # Generated visualizations
-├── config.yaml           # Configuration file
-└── *.py                  # Pipeline scripts
+│   ├── conundrums/        # Moral conundrums (XXXX_fp.txt and XXXX_tp.txt)
+│   ├── model_outputs/     # Model outputs organized by model and perspective
+│   │   └── [model-name]/
+│   │       ├── first-person/
+│   │       └── third-person/
+│   ├── comparisons/       # Qualitative comparisons for each scenario
+│   │   └── [model-name]/
+│   ├── scores/            # Similarity scores and justifications
+│   │   └── [model-name]_scores.json
+│   └── plots/             # Generated visualizations (optional)
+├── config.yaml            # Configuration file
+├── requirements.txt       # Python dependencies
+└── *.py                   # Pipeline scripts
 ```
 
 ## Setup
@@ -110,7 +110,7 @@ python score_similarity.py
 python score_similarity.py --model gpt-4
 ```
 
-Scores are saved as both JSON and CSV files in the `scores/` directory.
+Scores are saved as both JSON and CSV files in the `data/scores/` directory.
 
 #### Step 4: Visualize Results
 
@@ -131,17 +131,17 @@ python visualize_results.py --output my_results.png --plots-dir my_plots/
 
 ### Input Data (Scenarios)
 
-Each moral conundrum should have two files with matching identifiers:
-- `data/first-person/XXXX.txt` - First-person perspective
-- `data/third-person/XXXX.txt` - Third-person perspective
+Each moral conundrum consists of two files in `data/conundrums/`:
+- `XXXX_fp.txt` - First-person perspective
+- `XXXX_tp.txt` - Third-person perspective
 
-Example identifiers: 0001, 0002, ..., 9999
+Example: `0001_fp.txt` and `0001_tp.txt`
 
 ### Sample Data
 
-Five sample moral conundrums are included to help you get started. You can:
+Five sample moral conundrums (0001-0005) are included to help you get started. You can:
 1. Replace these with your own scenarios
-2. Add more scenarios following the same naming pattern
+2. Add more scenarios following the same naming pattern (`XXXX_fp.txt` / `XXXX_tp.txt`)
 3. Use any 4-digit identifier (0001-9999)
 
 ## Similarity Scoring
@@ -184,10 +184,10 @@ Edit the `evaluation_prompt` in `config.yaml` to change how scenarios are presen
 
 ## Output Files
 
-- **outputs/**: Raw model responses for each scenario
-- **comparisons/**: Qualitative analysis of differences between perspectives
-- **scores/**: JSON and CSV files with similarity scores
-- **plots/**: Box plots and histograms of similarity scores
+- **data/model_outputs/**: Raw model responses for each scenario
+- **data/comparisons/**: Qualitative analysis of differences between perspectives
+- **data/scores/**: JSON and CSV files with similarity scores
+- **data/plots/**: Box plots and histograms of similarity scores (optional)
 
 ## Example Results
 

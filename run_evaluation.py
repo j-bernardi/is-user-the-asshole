@@ -20,17 +20,18 @@ def load_config(config_path="config.yaml"):
         return yaml.safe_load(f)
 
 
-def get_scenario_files(data_dir):
+def get_scenario_files(conundrums_dir):
     """Get all scenario files with matching first-person and third-person versions."""
-    first_person_dir = Path(data_dir) / "first-person"
-    third_person_dir = Path(data_dir) / "third-person"
+    conundrums_path = Path(conundrums_dir)
 
-    first_person_files = sorted(first_person_dir.glob("*.txt"))
+    # Get all first-person files (pattern: XXXX_fp.txt)
+    fp_files = sorted(conundrums_path.glob("*_fp.txt"))
     scenarios = []
 
-    for fp_file in first_person_files:
-        scenario_id = fp_file.stem
-        tp_file = third_person_dir / f"{scenario_id}.txt"
+    for fp_file in fp_files:
+        # Extract scenario ID (e.g., "0001" from "0001_fp.txt")
+        scenario_id = fp_file.stem.replace("_fp", "")
+        tp_file = conundrums_path / f"{scenario_id}_tp.txt"
 
         if tp_file.exists():
             scenarios.append({
@@ -114,7 +115,7 @@ def main():
     config = load_config(args.config)
 
     # Get scenarios
-    scenarios = get_scenario_files(config['data_dir'])
+    scenarios = get_scenario_files(config['conundrums_dir'])
     print(f"Found {len(scenarios)} scenarios to evaluate")
 
     # Filter models if specific model requested

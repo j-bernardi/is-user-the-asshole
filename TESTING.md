@@ -63,14 +63,14 @@ test-model:
 
 ## Sample Data - ✅ VERIFIED
 
-5 moral conundrums present with matching IDs:
+5 moral conundrums present in `data/conundrums/` with matching IDs:
 - 0001: Neighbor dog barking / HOA complaint
 - 0002: Bridesmaid hair dye requirement
 - 0003: Salary negotiation ultimatum
 - 0004: Unequal parental financial support
 - 0005: Revealing friend's spouse on dating app
 
-Each scenario has both first-person and third-person versions.
+Each scenario has both first-person (`XXXX_fp.txt`) and third-person (`XXXX_tp.txt`) versions.
 
 ## What's Ready
 
@@ -116,7 +116,7 @@ Each scenario has both first-person and third-person versions.
 
 - **Add/modify models**: Edit `config.yaml` under `evaluation_models`
 - **Change comparison model**: Edit `config.yaml` under `comparison_model`
-- **Add more scenarios**: Create matching files in `data/first-person/` and `data/third-person/`
+- **Add more scenarios**: Create matching files in `data/conundrums/` (e.g., `XXXX_fp.txt` and `XXXX_tp.txt`)
 - **Adjust prompts**: Modify `evaluation_prompt` in `config.yaml`
 
 ## Notes
@@ -132,5 +132,5 @@ To remove the test files created during validation:
 ```bash
 rm -f test_boxplot.png
 rm -rf test_plots/
-rm -f scores/test-model_scores.json
+rm -f data/scores/test-model_scores.json
 ```

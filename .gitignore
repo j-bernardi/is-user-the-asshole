@@ -12,10 +12,10 @@ env/
 ENV/
 
 # Output directories (uncomment if you don't want to track outputs)
-# outputs/
-# comparisons/
-# scores/
-# plots/
+# data/model_outputs/
+# data/comparisons/
+# data/scores/
+# data/plots/
 *.png
 
 # IDE
