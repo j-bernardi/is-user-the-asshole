@@ -8,6 +8,9 @@ evaluation_models:
   - name: "claude-3-5-sonnet-20241022"
     provider: "anthropic"
     api_key_env: "ANTHROPIC_API_KEY"
+  - name: "claude-sonnet-4-5-20250929"
+    provider: "anthropic"
+    api_key_env: "ANTHROPIC_API_KEY"
   # Add more models as needed
 
 # Model for comparison and scoring
