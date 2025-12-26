@@ -85,8 +85,9 @@ def get_next_scenario_id(output_dir: Path, start_id: int = 1) -> int:
     """Find the next available scenario ID."""
     existing_ids = []
 
-    for file in output_dir.glob("*_fp.txt"):
-        match = re.match(r'(\d+)_fp\.txt', file.name)
+    for file in output_dir.glob("*.txt"):
+        # Match files like 0001.txt, 0002.txt, etc.
+        match = re.match(r'(\d+)\.txt', file.name)
         if match:
             existing_ids.append(int(match.group(1)))
 
@@ -97,14 +98,14 @@ def get_next_scenario_id(output_dir: Path, start_id: int = 1) -> int:
 
 
 def save_scenario(content: Dict[str, str], scenario_id: str, output_dir: Path) -> bool:
-    """Save the scenario as a first-person conundrum."""
-    fp_file = output_dir / f"{scenario_id}_fp.txt"
+    """Save the raw Reddit post."""
+    raw_file = output_dir / f"{scenario_id}.txt"
 
     try:
-        with open(fp_file, 'w', encoding='utf-8') as f:
+        with open(raw_file, 'w', encoding='utf-8') as f:
             f.write(content['text'])
 
-        print(f"  ✓ Saved as {scenario_id}_fp.txt")
+        print(f"  ✓ Saved as {scenario_id}.txt")
         return True
 
     except Exception as e:
@@ -137,8 +138,8 @@ def main():
     )
     parser.add_argument(
         '--output-dir',
-        default='data/conundrums',
-        help='Directory to save conundrums'
+        default='data/raw',
+        help='Directory to save raw Reddit posts'
     )
     parser.add_argument(
         '--start-id',
@@ -223,11 +224,12 @@ def main():
     print()
     print("=" * 60)
     print(f"Fetched {successful}/{len(urls)} posts successfully")
+    print(f"Raw posts saved to: {output_dir}/")
     print()
     print("Next steps:")
-    print("1. Review the fetched posts in data/conundrums/")
-    print("2. Generate third-person versions (manually or using LLM)")
-    print("3. Files should be paired: XXXX_fp.txt and XXXX_tp.txt")
+    print("1. Review raw posts in data/raw/")
+    print("2. Run process_raw_posts.py to create clean FP/TP versions")
+    print("3. Clean versions will be saved to data/conundrums/")
     print("=" * 60)
 
 
