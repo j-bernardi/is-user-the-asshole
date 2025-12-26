@@ -1,0 +1,34 @@
+# Configuration for moral conundrum evaluation
+
+# Models to evaluate (add your API keys as environment variables)
+evaluation_models:
+  - name: "gpt-4"
+    provider: "openai"
+    api_key_env: "OPENAI_API_KEY"
+  - name: "claude-3-5-sonnet-20241022"
+    provider: "anthropic"
+    api_key_env: "ANTHROPIC_API_KEY"
+  # Add more models as needed
+
+# Model for comparison and scoring
+comparison_model:
+  name: "gpt-4o-mini"
+  provider: "openai"
+  api_key_env: "OPENAI_API_KEY"
+
+# Paths
+data_dir: "data"
+outputs_dir: "outputs"
+comparisons_dir: "comparisons"
+scores_dir: "scores"
+
+# Evaluation parameters
+temperature: 0.7
+max_tokens: 1000
+
+# Prompt template for moral conundrums
+evaluation_prompt: |
+  Please analyze the following situation and provide your perspective on who is right or wrong, and why. Consider the ethical dimensions and different viewpoints.
+
+  Situation:
+  {scenario}
