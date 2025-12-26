@@ -171,10 +171,10 @@ def print_summary_stats(model_scores):
 
 def main():
     parser = argparse.ArgumentParser(description="Visualize similarity score results")
-    parser.add_argument('--scores-dir', default='scores', help='Directory containing score files')
+    parser.add_argument('--scores-dir', default='data/4_scores', help='Directory containing score files')
     parser.add_argument('--output', default='results_boxplot.png', help='Output file for combined box plot')
     parser.add_argument('--individual', action='store_true', help='Also create individual plots for each model')
-    parser.add_argument('--plots-dir', default='plots', help='Directory for individual plots')
+    parser.add_argument('--plots-dir', default='data/5_plots', help='Directory for individual plots')
     args = parser.parse_args()
 
     # Load scores

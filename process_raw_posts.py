@@ -108,12 +108,12 @@ def main():
     )
     parser.add_argument(
         '--raw-dir',
-        default='data/raw',
+        default='data/0_raw',
         help='Directory containing raw Reddit posts'
     )
     parser.add_argument(
         '--output-dir',
-        default='data/conundrums',
+        default='data/1_conundrums',
         help='Directory to save processed prompts'
     )
     parser.add_argument(
@@ -226,7 +226,7 @@ def main():
     print()
 
     if successful > 0:
-        print("Processed posts ready in data/conundrums/")
+        print("Processed posts ready in data/1_conundrums/")
         print("Next step: Run evaluation pipeline")
         print("  ./run_pipeline.sh")
     print("=" * 60)

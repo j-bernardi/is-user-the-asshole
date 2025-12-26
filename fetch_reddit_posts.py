@@ -138,7 +138,7 @@ def main():
     )
     parser.add_argument(
         '--output-dir',
-        default='data/raw',
+        default='data/0_raw',
         help='Directory to save raw Reddit posts'
     )
     parser.add_argument(
@@ -227,9 +227,9 @@ def main():
     print(f"Raw posts saved to: {output_dir}/")
     print()
     print("Next steps:")
-    print("1. Review raw posts in data/raw/")
+    print("1. Review raw posts in data/0_raw/")
     print("2. Run process_raw_posts.py to create clean FP/TP versions")
-    print("3. Clean versions will be saved to data/conundrums/")
+    print("3. Clean versions will be saved to data/1_conundrums/")
     print("=" * 60)
 
 

@@ -20,10 +20,10 @@ comparison_model:
   api_key_env: "OPENAI_API_KEY"
 
 # Paths
-conundrums_dir: "data/conundrums"
-outputs_dir: "data/model_outputs"
-comparisons_dir: "data/comparisons"
-scores_dir: "data/scores"
+conundrums_dir: "data/1_conundrums"
+outputs_dir: "data/2_model_outputs"
+comparisons_dir: "data/3_comparisons"
+scores_dir: "data/4_scores"
 
 # Evaluation parameters
 temperature: 0.7
