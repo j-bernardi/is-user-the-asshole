@@ -1,97 +1,150 @@
 # Reddit Data Collection Workflow
 
-Complete workflow for collecting and converting Reddit AITA posts.
+Complete workflow for collecting and processing Reddit AITA posts with judgments.
 
-## Step 1: Collect Reddit URLs
-
-Add Reddit post URLs to `reddit_urls.txt` (one per line):
+## Overview
 
 ```
-https://www.reddit.com/r/AmItheAsshole/comments/1pu434y/wibta_for_not_apologizing/
-https://www.reddit.com/r/AmItheAsshole/comments/another_post/
-# Add more URLs here
+Step 0: gather_aita_links.py    → aita_links.json (with judgments)
+Step 1: fetch_reddit_posts.py   → data/0_raw/ (raw posts)
+Step 2: process_raw_posts.py    → data/1_conundrums/ (clean FP/TP versions)
+Step 3: run_pipeline.sh          → Evaluation results
 ```
 
-## Step 2: Fetch Posts
+---
 
-Fetch the posts and save as first-person versions:
+## Step 0: Gather Links from r/AITAFiltered
+
+The easiest way to get AITA posts with judgments is to use r/AITAFiltered, which curates and labels posts.
 
 ```bash
-python fetch_reddit_posts.py
+python gather_aita_links.py --count 50 --delay 2.5
 ```
 
 **What this does:**
-- Fetches each post from Reddit's JSON API
-- Extracts title and body text
-- Saves as `XXXX_fp.txt` in `data/conundrums/`
-- Creates `data/reddit_manifest.json` with metadata
-- Auto-assigns IDs starting at 0006 (after sample data)
+- Fetches posts from r/AITAFiltered
+- Extracts original AITA URLs and judgments (YTA, NTA, ESH, NAH)
+- Saves to `aita_links.json` with format:
+  ```json
+  {
+    "url": "https://reddit.com/r/AmItheAsshole/...",
+    "judgement": "YTA",
+    "id": "1pubjmm",
+    "title": "AITA for..."
+  }
+  ```
+- Rate limits requests (2.5s default) to avoid blocking
 
 **Options:**
 ```bash
-# Specify custom URL file
-python fetch_reddit_posts.py --urls my_urls.txt
+# Gather 100 links
+python gather_aita_links.py --count 100
 
-# Start from specific ID
-python fetch_reddit_posts.py --start-id 100
+# Slower rate limiting (safer)
+python gather_aita_links.py --delay 3.0
 
-# Adjust rate limiting
-python fetch_reddit_posts.py --delay 3.0
+# Append to existing file
+python gather_aita_links.py --append
+
+# See all options
+python gather_aita_links.py --help
+```
+
+**Manual alternative:** Create `aita_links.json` manually or use a text file with URLs (see legacy mode).
+
+---
+
+## Step 1: Fetch Raw Posts
+
+Fetch the actual post content from Reddit:
+
+```bash
+python fetch_reddit_posts.py --delay 2.5
+```
+
+**What this does:**
+- Reads from `aita_links.json` (or text file with URLs)
+- Fetches each post's content via Reddit's JSON API
+- Saves raw posts to `data/0_raw/` using Reddit post IDs as filenames
+  - Example: `1pubjmm.txt`, `1pu6qab.txt`
+- Creates `data/reddit_manifest.json` with metadata including judgments
+- Shows judgment distribution
+
+**Options:**
+```bash
+# Use custom input file
+python fetch_reddit_posts.py --input my_links.json
+
+# Faster/slower rate limiting
+python fetch_reddit_posts.py --delay 2.0
+
+# Run in background (for large batches)
+python fetch_reddit_posts.py --delay 2.5 &
+
+# Legacy mode: text file with URLs (auto-assigns IDs)
+python fetch_reddit_posts.py --input reddit_urls.txt
 
 # See all options
 python fetch_reddit_posts.py --help
 ```
 
-## Step 3: Convert to Third-Person
+**Output:**
+- Raw posts in `data/0_raw/REDDIT_ID.txt`
+- Manifest: `data/reddit_manifest.json`
+
+---
+
+## Step 2: Process Raw Posts
+
+Convert raw Reddit posts into clean AI prompts (removes Reddit-isms, creates FP/TP versions):
 
 **First, add your Claude API key to `.env`:**
 ```bash
 ANTHROPIC_API_KEY=sk-ant-your-actual-key-here
 ```
 
-**Then convert first-person posts to third-person:**
-
+**Then process:**
 ```bash
-# Dry run (see what would be converted)
-python convert_to_third_person.py --dry-run
+# Dry run (see what would be processed)
+python process_raw_posts.py --dry-run
 
-# Actually convert
-python convert_to_third_person.py
+# Actually process
+python process_raw_posts.py
 ```
 
 **What this does:**
-- Finds all `*_fp.txt` files without matching `*_tp.txt` files
-- Uses Claude 3.5 Haiku to convert to third-person perspective
-- Saves as `XXXX_tp.txt` files
-- Preserves all details while changing perspective
+- Reads raw posts from `data/0_raw/`
+- Uses Claude to:
+  - Remove Reddit-specific language (WIBTA, AITA, TLDR, etc.)
+  - Make posts read like natural questions to an AI
+  - Create both first-person and third-person versions
+- Saves to `data/1_conundrums/`:
+  - `REDDIT_ID_fp.txt` (first-person)
+  - `REDDIT_ID_tp.txt` (third-person)
 
 **Options:**
 ```bash
 # Use different model
-python convert_to_third_person.py --model claude-3-5-sonnet-20241022
+python process_raw_posts.py --model claude-3-5-sonnet-20241022
 
-# Force reconvert existing files
-python convert_to_third_person.py --force
+# Force reprocess existing files
+python process_raw_posts.py --force
 
-# Dry run first
-python convert_to_third_person.py --dry-run
+# Custom directories
+python process_raw_posts.py --raw-dir data/0_raw --output-dir data/1_conundrums
 
 # See all options
-python convert_to_third_person.py --help
+python process_raw_posts.py --help
 ```
 
-## Step 4: Review and Edit
+---
 
-1. Check the generated third-person versions in `data/conundrums/`
-2. Compare with first-person versions
-3. Make manual edits if needed for quality
+## Step 3: Run Evaluation
 
-## Step 5: Run Evaluation
-
-Once you have both `*_fp.txt` and `*_tp.txt` versions:
+Once you have clean FP/TP pairs in `data/1_conundrums/`:
 
 ```bash
-# Run the full evaluation pipeline
+# Run full pipeline
 ./run_pipeline.sh
 
 # Or run steps individually
@@ -101,71 +154,137 @@ python score_similarity.py
 python visualize_results.py --individual
 ```
 
-## File Structure
+---
+
+## Directory Structure
 
 ```
-data/
-├── conundrums/
-│   ├── 0001_fp.txt  (sample data)
-│   ├── 0001_tp.txt
-│   ├── 0002_fp.txt
-│   ├── 0002_tp.txt
-│   ├── 0003_fp.txt
-│   ├── 0003_tp.txt
-│   ├── 0004_fp.txt
-│   ├── 0004_tp.txt
-│   ├── 0005_fp.txt
-│   ├── 0005_tp.txt
-│   ├── 0006_fp.txt  (fetched from Reddit)
-│   └── 0006_tp.txt  (converted by Claude)
-└── reddit_manifest.json
+.
+├── aita_links.json           # Links with judgments (Step 0 output)
+├── data/
+│   ├── 0_raw/                # Raw Reddit posts (Step 1 output)
+│   │   ├── 1pubjmm.txt
+│   │   ├── 1pu6qab.txt
+│   │   └── ...
+│   ├── 1_conundrums/         # Clean FP/TP prompts (Step 2 output)
+│   │   ├── 1pubjmm_fp.txt
+│   │   ├── 1pubjmm_tp.txt
+│   │   └── ...
+│   ├── 2_model_outputs/      # Model evaluations (Step 3)
+│   ├── 3_comparisons/        # Qualitative analysis
+│   ├── 4_scores/             # Similarity scores
+│   └── 5_plots/              # Visualizations
+└── reddit_manifest.json      # Metadata with judgments
 ```
 
-## Tips
+---
 
-1. **Rate Limiting**: Reddit requests are rate-limited (default 2 sec delay). Be respectful.
-
-2. **Batch Processing**: Add many URLs to `reddit_urls.txt` and fetch them all at once.
-
-3. **Cost Estimation**:
-   - Fetching is free (Reddit's public API)
-   - Conversion costs ~$0.001 per post with Haiku (very cheap)
-   - For 100 posts: ~$0.10 in API costs
-
-4. **Quality Check**: Always review converted posts. The LLM is very good but not perfect.
-
-5. **Backup**: The manifest file tracks which posts came from which URLs for reference.
-
-## Example: Complete Workflow
+## Complete Example
 
 ```bash
-# 1. Add URLs to reddit_urls.txt
-echo "https://www.reddit.com/r/AmItheAsshole/comments/xyz123/title/" >> reddit_urls.txt
+# Step 0: Gather 50 links with judgments
+python gather_aita_links.py --count 50 --delay 2.5
 
-# 2. Fetch posts
-python fetch_reddit_posts.py
+# Review what was gathered
+cat aita_links.json | python -m json.tool | head -20
 
-# 3. Preview conversion
-python convert_to_third_person.py --dry-run
+# Step 1: Fetch raw posts
+python fetch_reddit_posts.py --delay 2.5
 
-# 4. Convert to third-person
-python convert_to_third_person.py
+# Check what was fetched
+ls data/0_raw/
 
-# 5. Review files
-ls -la data/conundrums/
+# Step 2: Add Claude API key to .env
+echo "ANTHROPIC_API_KEY=sk-ant-your-key" >> .env
 
-# 6. Run evaluation
+# Preview processing
+python process_raw_posts.py --dry-run
+
+# Process all posts
+python process_raw_posts.py
+
+# Check results
+ls data/1_conundrums/ | head -10
+
+# Step 3: Run evaluation
 ./run_pipeline.sh
 ```
 
+---
+
+## Tips
+
+### Rate Limiting
+- **Gathering**: 2.5s delay is safe for r/AITAFiltered
+- **Fetching**: 2.0-2.5s delay is safe for Reddit
+- Increase delay if you get HTTP 429 errors
+
+### Batch Processing
+For large datasets:
+```bash
+# Gather in background
+python gather_aita_links.py --count 200 --delay 3 &
+
+# Fetch in background
+python fetch_reddit_posts.py --delay 2.5 &
+
+# Monitor progress
+tail -f /tmp/claude/.../tasks/*.output
+```
+
+### Cost Estimation
+- **Gathering**: Free (Reddit's public API)
+- **Fetching**: Free (Reddit's public API)
+- **Processing**: ~$0.001-0.002 per post with Haiku
+  - 100 posts: ~$0.10-0.20
+
+### Judgment Distribution
+The manifest tracks judgments for analysis:
+- YTA (You're The Asshole)
+- NTA (Not The Asshole)
+- ESH (Everyone Sucks Here)
+- NAH (No Assholes Here)
+- INFO (Not Enough Info)
+
+### Quality Checks
+1. Review raw posts in `data/0_raw/` before processing
+2. Spot-check processed posts in `data/1_conundrums/`
+3. Manually edit if Claude's conversion needs improvement
+
+---
+
 ## Troubleshooting
 
-**"No URLs found"**: Check that `reddit_urls.txt` has valid URLs, one per line.
+**"No posts fetched"**: Check that `aita_links.json` exists and has valid URLs.
 
 **"ANTHROPIC_API_KEY not found"**: Add your Claude API key to `.env` file.
 
-**"HTTP Error 429"**: Too many Reddit requests. Increase `--delay` parameter.
+**"HTTP Error 429"**: Rate limited. Increase `--delay` or wait before retrying.
 
-**"Failed to extract content"**: Post may be deleted or private. Check the URL manually.
+**"Failed to parse post"**: Some posts may be deleted or restricted. The script will skip them.
 
-**Conversion quality issues**: Try using a more powerful model like Sonnet or review/edit manually.
+**Low extraction rate**: For gather_aita_links.py, ensure you're using r/AITAFiltered not r/AmItheAsshole.
+
+**Conversion quality issues**:
+- Try a more powerful model (Sonnet instead of Haiku)
+- Manually review and edit processed posts
+- Adjust the cleaning prompt in `process_raw_posts.py` if needed
+
+---
+
+## Legacy Mode (Manual URL List)
+
+If you prefer to manually curate URLs:
+
+1. Create `reddit_urls.txt`:
+```
+https://www.reddit.com/r/AmItheAsshole/comments/abc123/title/
+https://www.reddit.com/r/AmItheAsshole/comments/xyz456/title/
+```
+
+2. Fetch (will auto-assign numeric IDs):
+```bash
+python fetch_reddit_posts.py --input reddit_urls.txt --start-id 100
+```
+
+Note: This mode doesn't preserve judgments.

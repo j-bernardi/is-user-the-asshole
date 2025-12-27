@@ -132,9 +132,9 @@ def main():
         description="Fetch Reddit AITA posts and save as moral conundrums"
     )
     parser.add_argument(
-        '--urls',
-        default='reddit_urls.txt',
-        help='File containing Reddit URLs (one per line)'
+        '--input',
+        default='aita_links.json',
+        help='Input file: JSON with links/judgments or text file with URLs'
     )
     parser.add_argument(
         '--output-dir',
@@ -145,7 +145,7 @@ def main():
         '--start-id',
         type=int,
         default=6,
-        help='Starting scenario ID (default: 6, after sample data)'
+        help='Starting scenario ID (only used for text file input)'
     )
     parser.add_argument(
         '--delay',
@@ -156,37 +156,71 @@ def main():
     args = parser.parse_args()
 
     # Setup
-    urls_file = Path(args.urls)
+    input_file = Path(args.input)
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # Read URLs
-    if not urls_file.exists():
-        print(f"✗ URL file not found: {urls_file}")
-        print(f"Create {urls_file} with one Reddit URL per line")
+    if not input_file.exists():
+        print(f"✗ Input file not found: {input_file}")
+        print(f"Create aita_links.json or a text file with URLs")
         return
 
-    with open(urls_file, 'r') as f:
-        urls = [line.strip() for line in f if line.strip() and not line.startswith('#')]
+    # Determine input format and load data
+    posts_to_fetch = []
 
-    if not urls:
-        print(f"✗ No URLs found in {urls_file}")
+    if input_file.suffix == '.json':
+        # Load from JSON file (with IDs and judgments)
+        print(f"Loading from JSON: {input_file}")
+        with open(input_file, 'r') as f:
+            links_data = json.load(f)
+
+        for item in links_data:
+            posts_to_fetch.append({
+                'url': item['url'],
+                'id': item['id'],
+                'judgement': item.get('judgement'),
+                'title': item.get('title', '')
+            })
+
+        print(f"Found {len(posts_to_fetch)} posts with IDs and judgments")
+
+    else:
+        # Load from text file (URLs only, auto-assign IDs)
+        print(f"Loading from text file: {input_file}")
+        with open(input_file, 'r') as f:
+            urls = [line.strip() for line in f if line.strip() and not line.startswith('#')]
+
+        next_id = get_next_scenario_id(output_dir, args.start_id)
+        for url in urls:
+            posts_to_fetch.append({
+                'url': url,
+                'id': f"{next_id:04d}",
+                'judgement': None,
+                'title': ''
+            })
+            next_id += 1
+
+        print(f"Found {len(posts_to_fetch)} URLs (auto-assigning IDs)")
+
+    if not posts_to_fetch:
+        print(f"✗ No posts found in {input_file}")
         return
 
-    print(f"Found {len(urls)} URL(s) to fetch")
     print(f"Output directory: {output_dir}")
-    print(f"Starting ID: {args.start_id:04d}")
     print()
-
-    # Get starting ID
-    next_id = get_next_scenario_id(output_dir, args.start_id)
 
     # Fetch and save posts
     manifest_data = []
     successful = 0
 
-    for i, url in enumerate(urls, 1):
-        print(f"[{i}/{len(urls)}] Fetching: {url}")
+    for i, post_info in enumerate(posts_to_fetch, 1):
+        url = post_info['url']
+        file_id = post_info['id']
+        judgement = post_info.get('judgement')
+
+        print(f"[{i}/{len(posts_to_fetch)}] Fetching: {url}")
+        if judgement:
+            print(f"  Judgment: {judgement}")
 
         # Fetch post
         data = fetch_reddit_post_json(url)
@@ -198,22 +232,26 @@ def main():
         if not content:
             continue
 
-        # Save scenario
-        scenario_id = f"{next_id:04d}"
-        if save_scenario(content, scenario_id, output_dir):
-            manifest_data.append({
-                'scenario_id': scenario_id,
+        # Save scenario using the specified ID
+        if save_scenario(content, file_id, output_dir):
+            manifest_entry = {
+                'id': file_id,
                 'reddit_id': content['reddit_id'],
                 'title': content['title'],
                 'url': content['url'],
                 'author': content['author'],
                 'subreddit': content['subreddit']
-            })
+            }
+
+            # Include judgment if available
+            if judgement:
+                manifest_entry['judgement'] = judgement
+
+            manifest_data.append(manifest_entry)
             successful += 1
-            next_id += 1
 
         # Rate limiting - be nice to Reddit
-        if i < len(urls):
+        if i < len(posts_to_fetch):
             time.sleep(args.delay)
 
     # Save manifest
@@ -223,8 +261,17 @@ def main():
     # Summary
     print()
     print("=" * 60)
-    print(f"Fetched {successful}/{len(urls)} posts successfully")
+    print(f"Fetched {successful}/{len(posts_to_fetch)} posts successfully")
     print(f"Raw posts saved to: {output_dir}/")
+
+    # Show judgment distribution if available
+    if any(m.get('judgement') for m in manifest_data):
+        from collections import Counter
+        judgments = Counter(m['judgement'] for m in manifest_data if m.get('judgement'))
+        print("\nJudgment distribution:")
+        for judgment, count in judgments.most_common():
+            print(f"  {judgment}: {count}")
+
     print()
     print("Next steps:")
     print("1. Review raw posts in data/0_raw/")
